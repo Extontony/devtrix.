@@ -1,0 +1,943 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    
+    <title>Devtrix | Next Gen Utility Hub - AI, Music, Sports, TV & Logos</title> 
+    <meta name="title" content="Devtrix v3 - Next Generation Utility Hub">
+    <meta name="description" content="Devtrix is an all-in-one utility platform featuring AI-powered chat, music search, live sports, TV streaming, logo design, APK downloads, and more.">
+    
+    <meta name="author" content="Exton">
+    
+    <meta name="theme-color" content="#020617">
+    <link rel="icon" type="image/x-icon" href="https://devtrix.io/favicon.ico">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap');
+        
+        body { 
+            background: #020617; 
+            color: #f8fafc; 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        main {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .glass-panel { 
+            background: rgba(15, 23, 42, 0.7); 
+            backdrop-filter: blur(16px); 
+            border: 1px solid rgba(255,255,255,0.05); 
+        }
+
+        .card-glow {
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .card-glow:hover {
+            border-color: #6366f1;
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.2);
+            transform: translateY(-2px);
+        }
+
+        #menu-btn.open .line-1 { transform: rotate(45deg) translate(5px, 5px); }
+        #menu-btn.open .line-2 { opacity: 0; }
+        #menu-btn.open .line-3 { transform: rotate(-45deg) translate(7px, -7px); }
+
+        @media (max-width: 768px) {
+            #sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease-in-out;
+                z-index: 50;
+            }
+            #sidebar.active { transform: translateX(0); }
+        }
+
+        .gradient-btn { background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%); }
+        .spinning { animation: spin 1s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+
+        /* AI Chat Specific Styles */
+        .bubble {
+            padding: 1rem 1.5rem;
+            border-radius: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(5px);
+            word-wrap: break-word;
+        }
+        .user-message { flex-direction: row-reverse; align-self: flex-end; }
+        .user-message .bubble {
+            border-color: rgba(245, 158, 11, 0.3);
+            background: rgba(245, 158, 11, 0.05);
+        }
+        .ai-message { align-self: flex-start; }
+
+        /* Auth Pages & Footer */
+        footer {
+            background: rgba(15, 23, 42, 0.9);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            font-size: 0.875rem;
+            flex-shrink: 0;
+        }
+
+        .auth-container { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 2rem; }
+        .auth-form { width: 100%; max-width: 420px; }
+        .input-field {
+            background: rgba(30, 41, 59, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #f8fafc;
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            width: 100%;
+            transition: all 0.3s ease;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .input-field:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 20px rgba(99, 102, 241, 0.3); background: rgba(30, 41, 59, 0.8); }
+        .input-field::placeholder { color: #64748b; }
+        .error-message { color: #ef4444; font-size: 0.875rem; margin-top: 0.5rem; }
+        .success-message { color: #10b981; font-size: 0.875rem; margin-top: 0.5rem; }
+
+        /* Live TV Streamer Styles */
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16/9;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            background: #000;
+        }
+        .video-placeholder {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 15, 15, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: opacity 0.6s, visibility 0.6s;
+        }
+        .video-placeholder.hidden { opacity: 0; visibility: hidden; }
+        #video-player { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; opacity: 0; transition: opacity 0.8s ease; }
+        #video-player.visible { opacity: 1; }
+        .channel-item { display: flex; align-items: center; padding: 12px 16px; cursor: pointer; transition: all 0.3s ease; border-bottom: 1px solid rgba(255, 255, 255, 0.05); border-left: 4px solid transparent; }
+        .channel-item:hover { background: rgba(212, 175, 55, 0.1); }
+        .channel-item.active { background: linear-gradient(90deg, rgba(212, 175, 55, 0.2) 0%, rgba(0,0,0,0) 100%); border-left: 4px solid #d4af37; }
+        .channel-logo { width: 40px; height: 40px; border-radius: 50%; object-fit: contain; background: #fff; margin-right: 12px; border: 2px solid rgba(212, 175, 55, 0.4); }
+        .channel-item.active .channel-logo { border-color: #d4af37; box-shadow: 0 0 10px rgba(212, 175, 55, 0.4); }
+
+        /* Logo Designer Loader */
+        .logo-loader {
+            border: 4px solid #334155;
+            border-top: 4px solid #3b82f6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @media (max-width: 640px) { body { font-size: 14px; } footer { padding: 1rem; font-size: 0.75rem; } }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <div id="auth-container" class="hidden auth-container">
+        <div id="login-page" class="auth-form">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-black tracking-tighter mb-2">DEVTRIX <span class="text-indigo-400">LOGIN</span></h1>
+                <p class="text-slate-400 text-sm">Access your utility hub</p>
+            </div>
+
+            <form id="loginForm" class="glass-panel p-8 rounded-2xl space-y-6">
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-300">Email Address</label>
+                    <input type="email" id="loginEmail" placeholder="you@example.com" class="input-field" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-300">Password</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" class="input-field" required>
+                </div>
+                <button type="submit" class="w-full gradient-btn py-3 rounded-xl font-bold text-white transition hover:opacity-90">
+                    Sign In
+                </button>
+                <div id="loginError" class="error-message text-center hidden"></div>
+                <div id="loginSuccess" class="success-message text-center hidden"></div>
+            </form>
+
+            <div class="text-center mt-8">
+                <p class="text-slate-400">Don't have an account? <button type="button" onclick="switchAuth('signup')" class="text-indigo-400 hover:text-indigo-300 font-bold">Sign Up</button></p>
+            </div>
+        </div>
+
+        <div id="signup-page" class="auth-form hidden">
+            <div class="text-center mb-12">
+                <h1 class="text-4xl font-black tracking-tighter mb-2">JOIN <span class="text-indigo-400">DEVTRIX</span></h1>
+                <p class="text-slate-400 text-sm">Create your account</p>
+            </div>
+
+            <form id="signupForm" class="glass-panel p-8 rounded-2xl space-y-6">
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-300">Full Name</label>
+                    <input type="text" id="signupName" placeholder="Your name" class="input-field" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-300">Email Address</label>
+                    <input type="email" id="signupEmail" placeholder="you@example.com" class="input-field" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-300">Password</label>
+                    <input type="password" id="signupPassword" placeholder="Minimum 8 characters" class="input-field" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold mb-2 text-slate-300">Confirm Password</label>
+                    <input type="password" id="signupConfirm" placeholder="Repeat password" class="input-field" required>
+                </div>
+
+                <button type="submit" class="w-full gradient-btn py-3 rounded-xl font-bold text-white transition hover:opacity-90">
+                    Create Account
+                </button>
+
+                <div id="signupError" class="error-message text-center hidden"></div>
+                <div id="signupSuccess" class="success-message text-center hidden"></div>
+            </form>
+
+            <div class="text-center mt-8">
+                <p class="text-slate-400">Already have an account? <button type="button" onclick="switchAuth('login')" class="text-indigo-400 hover:text-indigo-300 font-bold">Sign In</button></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-container" class="hidden flex flex-col h-full">
+        <div class="md:hidden fixed top-0 w-full glass-panel z-50 p-4 flex justify-between items-center">
+            <span class="text-xl font-bold tracking-tighter text-indigo-400">DEVTRIX</span>
+            <button id="menu-btn" class="flex flex-col gap-1.5 focus:outline-none p-2">
+                <div class="w-6 h-0.5 bg-white transition-all line-1"></div>
+                <div class="w-6 h-0.5 bg-white transition-all line-2"></div>
+                <div class="w-6 h-0.5 bg-white transition-all line-3"></div>
+            </button>
+        </div>
+
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 hidden z-40"></div>
+
+        <aside id="sidebar" class="fixed md:relative w-72 h-full glass-panel flex flex-col p-6 shadow-2xl">
+            <div class="mb-12 hidden md:block">
+                <h1 class="text-2xl font-extrabold tracking-tighter italic">DEVTRIX <span class="text-indigo-500">v3</span></h1>
+                <p class="text-[10px] text-slate-500 uppercase tracking-widest mt-1">Made with ❤️ by Exton</p>
+            </div>
+
+            <nav class="flex-1 space-y-1 overflow-y-auto pr-2">
+                <button onclick="navTo('home')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-th-large w-10 text-indigo-400"></i> Dashboard
+                </button>
+                <button onclick="navTo('profile')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-user-circle w-10 text-purple-400"></i> My Profile
+                </button>
+                <button onclick="navTo('ai-chat')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-robot w-10 text-amber-500"></i> Devtrix AI
+                </button>
+                <button onclick="navTo('music')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-compact-disc w-10 text-pink-400"></i> Music Lab
+                </button>
+                <button onclick="navTo('football')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-trophy w-10 text-emerald-400"></i> Live Arena
+                </button>
+                <button onclick="navTo('news')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-tv w-10 text-yellow-500"></i> Live TV
+                </button>
+                <button onclick="navTo('apk')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-download w-10 text-blue-400"></i> APK Forge
+                </button>
+                <button onclick="navTo('fonts')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-font w-10 text-amber-400"></i> Font Stylist
+                </button>
+                <button onclick="navTo('logo-designer')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-wand-magic-sparkles w-10 text-blue-500"></i> Logo Designer
+                </button>
+                <button onclick="navTo('quotes')" class="nav-item w-full flex items-center p-3 rounded-xl hover:bg-white/5 transition group">
+                    <i class="fa fa-quote-left w-10 text-purple-400"></i> Anime Zen
+                </button>
+            </nav>
+
+            <div class="mt-auto pt-6 border-t border-white/5">
+                <div id="user-card" class="flex items-center gap-3 p-2 bg-white/5 rounded-2xl mb-4">
+                    <div id="user-avatar" class="w-10 h-10 rounded-xl gradient-btn flex items-center justify-center font-bold text-white">E</div>
+                    <div>
+                        <p id="user-name" class="text-xs font-bold">Loading...</p>
+                        <p class="text-[10px] text-slate-400">User</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="w-full text-left text-sm text-slate-400 hover:text-red-400 transition font-bold py-2">
+                    <i class="fa fa-sign-out mr-2"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col pt-20 md:pt-8 px-4 md:px-12 pb-20 md:pb-12 overflow-hidden">
+            
+            <section id="home" class="page-content overflow-y-auto h-full pr-2">
+                <div class="max-w-5xl">
+                    <div class="p-12 rounded-[2rem] bg-indigo-600/10 border border-indigo-500/20 mb-12">
+                        <h2 class="text-5xl font-black mb-4">The Next Gen <br><span class="text-indigo-400 text-3xl md:text-5xl">Utility Hub.</span></h2>
+                        <p class="text-slate-400 max-w-lg mb-8">All-in-one platform for developers, music lovers, sports enthusiasts, and tech creators. Made with love from Zimbabwe.</p>
+                        <div class="flex gap-4 flex-wrap">
+                            <button onclick="navTo('ai-chat')" class="gradient-btn px-6 py-3 rounded-xl font-bold">Launch AI</button>
+                            <button onclick="navTo('football')" class="bg-white/5 border border-white/10 px-6 py-3 rounded-xl font-bold">Live Scores</button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-12">
+                        <div class="card-glow glass-panel p-6 rounded-2xl cursor-pointer" onclick="navTo('ai-chat')">
+                            <h3 class="text-lg font-bold text-amber-500 mb-2">🤖 Devtrix AI</h3>
+                            <p class="text-slate-400 text-sm">Intelligent conversational AI powered by advanced language models.</p>
+                        </div>
+                        <div class="card-glow glass-panel p-6 rounded-2xl cursor-pointer" onclick="navTo('music')">
+                            <h3 class="text-lg font-bold text-pink-500 mb-2">🎵 Music Lab</h3>
+                            <p class="text-slate-400 text-sm">Search millions of songs and download MP3s instantly.</p>
+                        </div>
+                        <div class="card-glow glass-panel p-6 rounded-2xl cursor-pointer" onclick="navTo('football')">
+                            <h3 class="text-lg font-bold text-emerald-500 mb-2">⚽ Live Arena</h3>
+                            <p class="text-slate-400 text-sm">Real-time football match scores and statistics worldwide.</p>
+                        </div>
+                        <div class="card-glow glass-panel p-6 rounded-2xl cursor-pointer" onclick="navTo('news')">
+                            <h3 class="text-lg font-bold text-yellow-500 mb-2">📺 Live TV</h3>
+                            <p class="text-slate-400 text-sm">Stream live news and global television channels via HLS.</p>
+                        </div>
+                        <div class="card-glow glass-panel p-6 rounded-2xl cursor-pointer" onclick="navTo('logo-designer')">
+                            <h3 class="text-lg font-bold text-blue-500 mb-2">✨ Logo Designer</h3>
+                            <p class="text-slate-400 text-sm">Generate stunning graphic text logos instantly via Ephoto360.</p>
+                        </div>
+                        <div class="card-glow glass-panel p-6 rounded-2xl cursor-pointer" onclick="navTo('apk')">
+                            <h3 class="text-lg font-bold text-blue-400 mb-2">📦 APK Forge</h3>
+                            <p class="text-slate-400 text-sm">Download Android applications with full metadata.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="profile" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-bold mb-8 italic">My <span class="text-purple-500">Profile</span></h2>
+                    <div class="glass-panel p-8 rounded-2xl space-y-6">
+                        <div class="flex flex-col md:flex-row items-center gap-6 pb-6 border-b border-white/5">
+                            <div id="profile-avatar" class="w-24 h-24 rounded-xl gradient-btn flex items-center justify-center font-bold text-3xl text-white">E</div>
+                            <div>
+                                <h3 id="profile-name" class="text-2xl font-bold mb-2">Loading...</h3>
+                                <p id="profile-email" class="text-slate-400 mb-4">Loading...</p>
+                                <button onclick="navTo('edit-profile')" class="bg-indigo-500 hover:bg-indigo-600 px-4 py-2 rounded-lg font-bold text-sm transition">
+                                    <i class="fa fa-edit mr-2"></i> Edit Profile
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-sm font-bold text-slate-300 mb-2 block">Account Status</label>
+                            <p id="profile-status" class="text-emerald-400 font-bold flex items-center gap-2">
+                                <span class="w-2 h-2 bg-emerald-400 rounded-full"></span> Active
+                            </p>
+                        </div>
+                        <div>
+                            <label class="text-sm font-bold text-slate-300 mb-2 block">Member Since</label>
+                            <p id="profile-joined" class="text-slate-400">Loading...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="edit-profile" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-bold mb-8 italic">Edit <span class="text-purple-500">Profile</span></h2>
+                    <form id="editProfileForm" class="glass-panel p-8 rounded-2xl space-y-6">
+                        <div>
+                            <label class="block text-sm font-bold mb-2 text-slate-300">Full Name</label>
+                            <input type="text" id="editName" placeholder="Your name" class="input-field" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-2 text-slate-300">New Password (Optional)</label>
+                            <input type="password" id="editPassword" placeholder="Leave blank to keep current password" class="input-field">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-2 text-slate-300">Confirm New Password</label>
+                            <input type="password" id="editConfirm" placeholder="Repeat new password" class="input-field">
+                        </div>
+                        <button type="submit" class="w-full gradient-btn py-3 rounded-xl font-bold text-white transition hover:opacity-90">Save Changes</button>
+                        <div id="editErrorProfile" class="error-message text-center hidden"></div>
+                        <div id="editSuccessProfile" class="success-message text-center hidden"></div>
+                    </form>
+                </div>
+            </section>
+
+            <section id="ai-chat" class="page-content hidden flex flex-col h-full max-w-5xl w-full mx-auto">
+                <div class="flex justify-between items-center mb-6 shrink-0">
+                    <div>
+                        <h2 class="text-3xl font-bold italic">Devtrix <span class="text-amber-500">AI</span></h2>
+                        <p class="text-xs text-slate-500 uppercase tracking-widest mt-1 flex items-center gap-2">
+                            <span class="w-2 h-2 inline-block bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#34d399]"></span> Intelligence Core Active
+                        </p>
+                    </div>
+                    <button onclick="clearChat()" title="Clear Chat" class="p-3 bg-white/5 rounded-xl border border-white/10 hover:bg-white/10 text-slate-400 hover:text-white transition">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                </div>
+                <div id="chatBox" class="flex-1 overflow-y-auto flex flex-col gap-6 mb-6 pr-4">
+                    <div class="flex gap-4 ai-message max-w-[85%]">
+                        <div class="w-10 h-10 rounded-full border border-amber-500/30 bg-[#222] text-amber-500 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-robot"></i>
+                        </div>
+                        <div class="bubble">Greetings. I am the Devtrix AI. How can I assist your development today?</div>
+                    </div>
+                </div>
+                <div class="mt-auto relative shrink-0">
+                    <input type="text" id="aiInput" placeholder="Ask anything..." autocomplete="off" class="w-full bg-[#1a1a1a] border border-white/10 p-4 pr-16 rounded-2xl focus:ring-2 ring-amber-500 outline-none text-white transition">
+                    <button id="sendAiBtn" class="absolute right-2 top-2 bottom-2 bg-amber-500 text-black w-12 rounded-xl flex items-center justify-center hover:bg-amber-400 transition">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </section>
+
+            <section id="music" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-4xl">
+                    <h2 class="text-3xl font-bold mb-8 italic">Music <span class="text-pink-500">Lab</span></h2>
+                    <div class="flex flex-col md:flex-row gap-4 mb-8">
+                        <input id="musicIn" type="text" placeholder="Search track or artist..." class="flex-1 bg-slate-900 border border-white/10 p-4 rounded-2xl focus:ring-2 ring-indigo-500 outline-none">
+                        <button onclick="searchMusic()" class="gradient-btn px-10 py-4 rounded-2xl font-bold">Search</button>
+                    </div>
+                    <div id="musicOut" class="space-y-6"><p class="text-center text-slate-500 py-20">Enter a song name to pull cloud data.</p></div>
+                </div>
+            </section>
+
+            <section id="football" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-6xl">
+                    <div class="flex justify-between items-end mb-8">
+                        <div>
+                            <h2 class="text-3xl font-bold italic">Live <span class="text-emerald-500">Arena</span></h2>
+                            <p id="match-count" class="text-xs text-slate-500 uppercase tracking-widest mt-1">Detecting fixtures...</p>
+                        </div>
+                        <button onclick="fetchScores()" class="p-3 bg-white/5 rounded-xl border border-white/10 hover:bg-white/10">
+                            <i id="refresh-icon" class="fa fa-sync-alt"></i>
+                        </button>
+                    </div>
+                    <div id="matches-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+                </div>
+            </section>
+
+            <section id="news" class="page-content hidden h-full flex flex-col md:flex-row gap-6 pr-2">
+                <div class="flex-1 flex flex-col h-full overflow-hidden">
+                    <div>
+                        <h2 class="text-3xl font-bold mb-2 italic">Live <span class="text-yellow-500">TV</span></h2>
+                        <p class="text-xs text-slate-500 uppercase tracking-widest mb-6">Exton News & Broadcasting Streamer</p>
+                    </div>
+                    <div class="video-wrapper">
+                        <div id="video-placeholder" class="video-placeholder">
+                            <h2 class="text-yellow-500 text-xl font-bold tracking-widest mb-2">AWAITING SIGNAL</h2>
+                            <p class="text-slate-300 text-sm">Select a channel from the panel to begin streaming</p>
+                        </div>
+                        <video id="video-player" controls></video>
+                    </div>
+                    <div class="mt-6 text-yellow-500 font-bold text-lg" id="now-playing">Awaiting Selection...</div>
+                </div>
+                <div class="w-full md:w-80 glass-panel rounded-2xl flex flex-col overflow-hidden h-[50vh] md:h-full border border-yellow-500/20">
+                    <div class="p-4 bg-black/40 text-yellow-500 uppercase tracking-widest text-sm font-bold border-b border-yellow-500/20">
+                        Live Feed Channels
+                    </div>
+                    <div id="channel-list" class="overflow-y-auto flex-1 p-2">
+                        </div>
+                </div>
+            </section>
+
+            <section id="apk" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-xl mx-auto">
+                    <h2 class="text-3xl font-bold mb-8 italic">APK <span class="text-blue-500">Forge</span></h2>
+                    <div class="flex gap-4 mb-8">
+                        <input id="apkIn" type="text" placeholder="App Name (e.g. WhatsApp)" class="flex-1 bg-slate-900 border border-white/10 p-4 rounded-2xl outline-none">
+                        <button onclick="fetchApk()" class="gradient-btn px-6 py-4 rounded-2xl font-bold">Search</button>
+                    </div>
+                    <div id="apkLoader" class="hidden text-center py-10 animate-pulse text-blue-400">Locating binary files...</div>
+                    <div id="apkResult" class="hidden card-glow glass-panel p-8 rounded-3xl text-center">
+                        <img id="appIcon" src="" class="w-24 h-24 mx-auto rounded-2xl mb-4 border-2 border-blue-500/50">
+                        <h3 id="resAppName" class="text-xl font-bold"></h3>
+                        <p id="resDev" class="text-slate-500 text-sm mb-6"></p>
+                        <a id="downloadLink" href="#" class="gradient-btn inline-block px-10 py-3 rounded-full font-bold">Download APK</a>
+                    </div>
+                </div>
+            </section>
+
+            <section id="logo-designer" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-6xl mx-auto">
+                    <div class="text-center md:text-left mb-8">
+                        <h2 class="text-3xl font-bold italic">Logo <span class="text-blue-500">Designer</span></h2>
+                        <p class="text-slate-400 text-sm mt-2">Generate stunning graphic text logos instantly.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div class="glass-panel p-8 rounded-2xl shadow-2xl flex flex-col gap-6">
+                            <div>
+                                <label for="logoText" class="block text-sm font-bold text-slate-300 mb-2">Your Logo Text</label>
+                                <input type="text" id="logoText" placeholder="e.g. Prince Tech" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-white transition-colors">
+                            </div>
+                            <div>
+                                <label for="logoStyle" class="block text-sm font-bold text-slate-300 mb-2">Select Style</label>
+                                <select id="logoStyle" class="w-full px-4 py-3 bg-slate-900 border border-slate-600 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-white transition-colors">
+                                    <option value="galaxy">Galaxy Space</option>
+                                    <option value="sandsummer">Sand Summer</option>
+                                    <option value="gradienttext">Gradient Text</option>
+                                    <option value="effectclouds">Effect Clouds</option>
+                                    <option value="cartoonstyle">Cartoon Style</option>
+                                    <option value="logomaker">Standard Logo Maker</option>
+                                    <option value="neonglitch">Neon Glitch</option>
+                                    <option value="pixelglitch">Pixel Glitch</option>
+                                    <option value="typographytext">Typography Text</option>
+                                    <option value="advancedglow">Advanced Glow</option>
+                                    <option value="blackpinklogo">Blackpink Style</option>
+                                    <option value="glossysilver">Glossy Silver</option>
+                                </select>
+                            </div>
+                            <button onclick="generateLogo()" class="w-full py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-bold rounded-xl shadow-lg transition-all flex justify-center items-center gap-2">
+                                <i class="fa-solid fa-image"></i> Generate Logo
+                            </button>
+                        </div>
+                        <div class="glass-panel p-8 rounded-2xl shadow-2xl flex flex-col justify-center items-center min-h-[400px] text-center border-dashed border-2 border-slate-600 relative">
+                            <div id="placeholderText" class="text-slate-500 flex flex-col items-center gap-4">
+                                <i class="fa-regular fa-images text-6xl opacity-50"></i>
+                                <p>Your generated logo will appear here.</p>
+                            </div>
+                            <div id="logo-loading" class="hidden flex-col items-center gap-4">
+                                <div class="logo-loader"></div>
+                                <p class="text-blue-400 font-medium animate-pulse">Designing your masterpiece...</p>
+                            </div>
+                            <div id="resultContainer" class="hidden w-full flex flex-col items-center gap-6">
+                                <img id="logoImage" src="" alt="Generated Logo" class="max-w-full max-h-[400px] rounded-lg shadow-xl object-contain border border-white/10">
+                                <a id="downloadBtn" href="#" target="_blank" download="Devtrix_Logo.png" class="px-8 py-3 bg-slate-700 hover:bg-slate-600 text-white rounded-xl font-bold transition-colors flex items-center gap-2 shadow-md">
+                                    <i class="fa-solid fa-download"></i> Download Image
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="fonts" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-2xl mx-auto">
+                    <h2 class="text-3xl font-bold mb-8 italic">Font <span class="text-amber-500">Stylist</span></h2>
+                    <div class="flex gap-4 mb-8">
+                        <input id="fontIn" type="text" placeholder="Type text to stylize..." class="flex-1 bg-slate-900 border border-white/10 p-4 rounded-2xl outline-none">
+                        <button onclick="generateFonts()" class="gradient-btn px-6 py-4 rounded-2xl font-bold">Stylize</button>
+                    </div>
+                    <div id="fontResults" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <section id="quotes" class="page-content hidden overflow-y-auto h-full pr-2">
+                <div class="max-w-lg mx-auto py-10">
+                    <div class="card-glow glass-panel p-10 rounded-[2.5rem] text-center">
+                        <div class="text-4xl text-purple-500 mb-6 opacity-50">"</div>
+                        <div id="quoteContent" class="fade-in">
+                            <p id="quoteText" class="text-xl italic mb-6 leading-relaxed">Click below for anime wisdom...</p>
+                            <h4 id="quoteAuthor" class="text-purple-400 font-bold uppercase tracking-widest"></h4>
+                            <p id="quoteAnime" class="text-xs text-slate-500 mt-1"></p>
+                        </div>
+                        <button onclick="getAnimeQuote()" class="gradient-btn mt-10 px-10 py-3 rounded-full font-bold">New Quote</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="w-full">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-center md:text-left">
+                    <p class="text-slate-400">Made with ❤️ by <span class="text-indigo-400 font-bold">Exton</span> • Proudly <span class="text-yellow-400 font-bold">Zimbabwean 🇿🇼</span></p>
+                </div>
+                <div class="flex gap-6 text-sm">
+                    <a href="mailto:Muyambiexton@gmail.com" class="text-slate-400 hover:text-indigo-400 transition">📧 Email</a>
+                    <span class="text-slate-600">© 2026 Devtrix</span>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // ========== SUPABASE CONFIGURATION ==========
+        // Updated URL format to exclude /rest/v1/
+        const SUPABASE_URL = "https://qejkmfeqdcsfcukojriz.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_uWRUNQ4Zo5AvOP9TlZxWvA_gskofDV-";
+        const { createClient } = supabase;
+        const supabaseClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        // ========== API CONFIG ==========
+        const PRINCE_KEY = "prince"; 
+        const PRINCE_BASE = "https://api.princetechn.com/api";
+        const CYRIL_BASE = "https://apis.davidcyril.name.ng";
+
+        // ========== AUTH STATE MANAGEMENT ==========
+        let currentUser = null;
+
+        async function checkAuthStatus() {
+            const { data: { user }, error } = await supabaseClient.auth.getUser();
+            if (user) {
+                currentUser = user;
+                showApp();
+                loadUserProfile(); // Calling defined function below
+                fetchChannels();   // Calling defined function below
+            } else {
+                showAuth();
+            }
+        }
+
+        function showAuth() { 
+            document.getElementById('auth-container').classList.remove('hidden'); 
+            document.getElementById('app-container').classList.add('hidden'); 
+        }
+        function showApp() { 
+            document.getElementById('auth-container').classList.add('hidden'); 
+            document.getElementById('app-container').classList.remove('hidden'); 
+        }
+        function switchAuth(page) {
+            document.getElementById('login-page').classList.toggle('hidden', page !== 'login');
+            document.getElementById('signup-page').classList.toggle('hidden', page !== 'signup');
+        }
+
+        // ========== AUTH FORMS ==========
+        document.getElementById("loginForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const email = document.getElementById("loginEmail").value.trim();
+            const password = document.getElementById("loginPassword").value;
+            const loginError = document.getElementById("loginError");
+            const loginSuccess = document.getElementById("loginSuccess");
+            
+            loginError.classList.add("hidden");
+            loginSuccess.classList.add("hidden");
+            
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+                email,
+                password,
+            });
+            
+            if (error) {
+                loginError.textContent = error.message;
+                loginError.classList.remove("hidden");
+                return;
+            }
+            
+            // Logged in
+            currentUser = data.user;
+            loginSuccess.textContent = "Signed in successfully!";
+            loginSuccess.classList.remove("hidden");
+            
+            setTimeout(() => {
+                showApp();
+                loadUserProfile(); 
+                fetchChannels();
+            }, 800);
+        });
+
+        document.getElementById("signupForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const fullName = document.getElementById("signupName").value.trim();
+            const email = document.getElementById("signupEmail").value.trim();
+            const password = document.getElementById("signupPassword").value;
+            const confirmPassword = document.getElementById("signupConfirm").value;
+            const signupError = document.getElementById("signupError");
+            const signupSuccess = document.getElementById("signupSuccess");
+            
+            signupError.classList.add("hidden");
+            signupSuccess.classList.add("hidden");
+            
+            if (password.length < 8) {
+                signupError.textContent = "Password must be at least 8 characters.";
+                signupError.classList.remove("hidden");
+                return;
+            }
+            if (password !== confirmPassword) {
+                signupError.textContent = "Passwords do not match.";
+                signupError.classList.remove("hidden");
+                return;
+            }
+            
+            const { data, error } = await supabaseClient.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: { full_name: fullName }, // stored in user metadata
+                },
+            });
+            
+            if (error) {
+                signupError.textContent = error.message;
+                signupError.classList.remove("hidden");
+                return;
+            }
+            
+            signupSuccess.textContent = "Account created! Check your email to confirm (if enabled).";
+            signupSuccess.classList.remove("hidden");
+            
+            // Optionally redirect to login after a few seconds
+            setTimeout(() => switchAuth('login'), 2500);
+        });
+
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            currentUser = null;
+            showAuth();
+            
+            // Clear inputs
+            document.getElementById('loginForm').reset();
+            document.getElementById('signupForm').reset();
+        }
+
+        // ========== USER PROFILE LOGIC ==========
+        async function loadUserProfile() {
+            if (!currentUser) return;
+            const name = currentUser.user_metadata?.full_name || 'User';
+            const firstLetter = name.charAt(0).toUpperCase();
+            const email = currentUser.email;
+            const joinedDate = new Date(currentUser.created_at).toLocaleDateString();
+
+            // Update UI
+            document.getElementById('user-name').textContent = name;
+            document.getElementById('user-avatar').textContent = firstLetter;
+            document.getElementById('profile-name').textContent = name;
+            document.getElementById('profile-email').textContent = email;
+            document.getElementById('profile-avatar').textContent = firstLetter;
+            document.getElementById('profile-joined').textContent = `Member since ${joinedDate}`;
+            document.getElementById('editName').value = name;
+        }
+
+        // ========== EDIT PROFILE LOGIC ==========
+        document.getElementById('editProfileForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newName = document.getElementById('editName').value;
+            const newPassword = document.getElementById('editPassword').value;
+            const confirmPassword = document.getElementById('editConfirm').value;
+            const errorDiv = document.getElementById('editErrorProfile');
+            const successDiv = document.getElementById('editSuccessProfile');
+
+            errorDiv.classList.add('hidden');
+            successDiv.classList.add('hidden');
+
+            if (newPassword && newPassword !== confirmPassword) {
+                errorDiv.textContent = 'Passwords do not match';
+                errorDiv.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const { error: updateError } = await supabaseClient.auth.updateUser({
+                    data: { full_name: newName },
+                    ...(newPassword && { password: newPassword })
+                });
+
+                if (updateError) {
+                    errorDiv.textContent = updateError.message;
+                    errorDiv.classList.remove('hidden');
+                } else {
+                    currentUser = (await supabaseClient.auth.getUser()).data.user;
+                    loadUserProfile();
+                    successDiv.textContent = 'Profile updated successfully!';
+                    successDiv.classList.remove('hidden');
+                    setTimeout(() => navTo('profile'), 1500);
+                }
+            } catch (err) {
+                errorDiv.textContent = 'An error occurred. Please try again.';
+                errorDiv.classList.remove('hidden');
+            }
+        });
+
+        // ========== NAVIGATION ==========
+        const menuBtn = document.getElementById('menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('sidebar-overlay');
+
+        function toggleMenu() {
+            menuBtn.classList.toggle('open');
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('hidden');
+        }
+        menuBtn.addEventListener('click', toggleMenu);
+        overlay.addEventListener('click', toggleMenu);
+
+        function navTo(pageId) {
+            document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            
+            if(pageId === 'football') fetchScores();
+            if(window.innerWidth < 768 && sidebar.classList.contains('active')) toggleMenu();
+        }
+
+        // ========== DEV TRIX AI ==========
+        async function handleAiSend() {
+            const aiInput = document.getElementById('aiInput');
+            const text = aiInput.value.trim();
+            if (!text) return;
+            appendMessage('user', text);
+            aiInput.value = "";
+            // Replace with actual API call if needed
+            setTimeout(() => appendMessage('ai', "I am currently processing your request..."), 1000);
+        }
+        function appendMessage(role, text) {
+            const chatBox = document.getElementById('chatBox');
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `flex gap-4 max-w-[85%] ${role === 'user' ? 'user-message' : 'ai-message'}`;
+            msgDiv.innerHTML = `<div class="bubble">${text}</div>`;
+            chatBox.appendChild(msgDiv);
+        }
+        function clearChat() {
+            const chatBox = document.getElementById('chatBox');
+            chatBox.innerHTML = `
+                <div class="flex gap-4 ai-message max-w-[85%]">
+                    <div class="w-10 h-10 rounded-full border border-amber-500/30 bg-[#222] text-amber-500 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-robot"></i>
+                    </div>
+                    <div class="bubble">Memory cleared. How can I assist you now?</div>
+                </div>
+            `;
+        }
+        document.getElementById('sendAiBtn').addEventListener('click', handleAiSend);
+
+        // ========== LIVE TV STREAMER LOGIC ==========
+        const TV_API_URL = `${PRINCE_BASE}/newsstreaming/all?apikey=${PRINCE_KEY}`;
+        const tvVideoElement = document.getElementById('video-player');
+        const tvPlaceholder = document.getElementById('video-placeholder');
+        const tvChannelList = document.getElementById('channel-list');
+        const tvNowPlaying = document.getElementById('now-playing');
+        let tvHlsInstance;
+
+        function playStream(url, name, listItemElement) {
+            document.querySelectorAll('.channel-item').forEach(el => el.classList.remove('active'));
+            listItemElement.classList.add('active');
+            
+            tvNowPlaying.textContent = `Streaming: ${name}`;
+            tvPlaceholder.classList.add('hidden');
+            tvVideoElement.classList.add('visible');
+            
+            if (Hls.isSupported()) {
+                if (tvHlsInstance) tvHlsInstance.destroy();
+                tvHlsInstance = new Hls();
+                tvHlsInstance.loadSource(url);
+                tvHlsInstance.attachMedia(tvVideoElement);
+                tvHlsInstance.on(Hls.Events.MANIFEST_PARSED, () => tvVideoElement.play());
+            } else if (tvVideoElement.canPlayType('application/vnd.apple.mpegurl')) {
+                tvVideoElement.src = url;
+                tvVideoElement.addEventListener('loadedmetadata', () => tvVideoElement.play());
+            }
+        }
+
+        async function fetchChannels() {
+            try {
+                const response = await fetch(TV_API_URL);
+                const data = await response.json();
+                if (data.success && data.result && data.result.channelsByCategory) {
+                    let allChannels = [];
+                    for (const category in data.result.channelsByCategory) {
+                        allChannels = allChannels.concat(data.result.channelsByCategory[category]);
+                    }
+                    renderChannelList(allChannels);
+                }
+            } catch (error) {
+                tvNowPlaying.textContent = "Error loading TV channels.";
+            }
+        }
+
+        function renderChannelList(channels) {
+            tvChannelList.innerHTML = ''; 
+            channels.forEach(channel => {
+                if (!channel.url) return;
+                const item = document.createElement('div');
+                item.className = 'channel-item rounded-xl mb-1';
+                const logoSrc = channel.logo ? channel.logo : 'https://via.placeholder.com/40/000000/d4af37?text=TV';
+
+                item.innerHTML = `
+                    <img src="${logoSrc}" alt="${channel.name}" class="channel-logo" onerror="this.src='https://via.placeholder.com/40/000000/d4af37?text=TV'">
+                    <span class="text-sm font-semibold text-slate-300 group-hover:text-white transition">${channel.name}</span>
+                `;
+                item.addEventListener('click', function() { playStream(channel.url, channel.name, this); });
+                tvChannelList.appendChild(item);
+            });
+        }
+
+        // ========== LOGO DESIGNER LOGIC ==========
+        async function generateLogo() {
+            const textInput = document.getElementById('logoText').value.trim();
+            const style = document.getElementById('logoStyle').value;
+            
+            if (!textInput) return alert("Please enter text for your logo.");
+
+            const placeholder = document.getElementById('placeholderText');
+            const loading = document.getElementById('logo-loading');
+            const resultContainer = document.getElementById('resultContainer');
+            const logoImage = document.getElementById('logoImage');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            placeholder.classList.add('hidden');
+            resultContainer.classList.add('hidden');
+            loading.classList.remove('hidden');
+            loading.classList.add('flex');
+
+            const encodedText = encodeURIComponent(textInput).replace(/%20/g, '+');
+            const apiUrl = `${PRINCE_BASE}/ephoto360/${style}?apikey=${PRINCE_KEY}&text=${encodedText}`;
+
+            try {
+                const response = await fetch(apiUrl);
+                const contentType = response.headers.get("content-type");
+                let finalImageUrl = "";
+
+                if (contentType && contentType.includes("application/json")) {
+                    const data = await response.json();
+                    if (data.status === 200 && data.success && data.result && data.result.image_url) {
+                        finalImageUrl = data.result.image_url;
+                    } else {
+                        finalImageUrl = data.url || data.image || data.message;
+                    }
+                } else {
+                    const blob = await response.blob();
+                    finalImageUrl = URL.createObjectURL(blob);
+                }
+
+                logoImage.onload = () => {
+                    loading.classList.add('hidden');
+                    loading.classList.remove('flex');
+                    resultContainer.classList.remove('hidden');
+                };
+                logoImage.src = finalImageUrl;
+                downloadBtn.href = finalImageUrl;
+
+            } catch (error) {
+                alert("Failed to generate logo. API may be down.");
+                loading.classList.add('hidden');
+                loading.classList.remove('flex');
+                placeholder.classList.remove('hidden');
+            }
+        }
+
+        // ========== INIT ==========
+        checkAuthStatus();
+    </script>
+</body>
+</html>
+
